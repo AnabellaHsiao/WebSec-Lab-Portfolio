@@ -89,8 +89,28 @@ x' AND (SELECT SUBSTRING(password, §index§, 1) FROM users WHERE username = 'ad
 To prevent boolean-based blind SQL injection, client-controlled inputs must never be directly concatenated into database query strings.
 
 1. **Parameterized Queries:** Enforce prepared statements across all application endpoints—including HTTP headers and cookie handlers—so input values are strictly parsed as data literals.
-2. **Input Validation:** Implement strict server-side format validation on cookie values (e.g., verifying `TrackingId` adheres to standard UUID or alphanumeric schemas) prior to database evaluation.
-3. **Reference Standards:** Refer to the [OWASP SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) for framework-specific secure implementation patterns.
+```sql
+query = "SELECT * FROM users WHERE username = ?"
+cursor.execute(query, (user_input,))
+```
+3. **Input Validation:** Implement strict server-side format validation on cookie values (e.g., verifying `TrackingId` adheres to standard UUID or alphanumeric schemas) prior to database evaluation.
+```python
+import sqlite3
+Strict allowlist: 16 to 32 alphanumeric characters only
+TRACKING_ID_PATTERN = re.compile(r"^[a-zA-Z0-9]{16,32}$")
+def get_tracking_session(cookie_value: str):
+  # 1. Secondary Defense: Reject malformed input immediately
+  if not cookie_value or not TRACKING_ID_PATTERN.match(cookie_value):
+  # Log suspicious activity and abort before touching the database
+   return None
+
+  # 2. Primary Defense: Still use a parameterized query
+  conn = sqlite3.connect("app.db")
+  cursor = conn.cursor()
+  cursor.execute("SELECT session_data FROM tracking WHERE id = ?", (cookie_value,))
+  return cursor.fetchone()
+ ```
+5. **Reference Standards:** Refer to the [OWASP SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) for framework-specific secure implementation patterns.
 
 
 
